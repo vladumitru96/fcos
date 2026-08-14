@@ -1,0 +1,43 @@
+name: Build Ignition
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - config.bu
+      - .github/workflows/ignition.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Render Ignition
+        run: |
+          mkdir -p public
+          podman run --rm -i quay.io/coreos/butane:release \
+            --pretty --strict < config.bu > public/config.ign
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
